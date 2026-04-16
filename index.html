@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>リベシティ歴史クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans JP',sans-serif;background:linear-gradient(135deg,#0a0e27 0%,#1a1a4e 40%,#0d1b2a 100%);color:#fff;min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh;padding:20px;max-width:600px;margin:0 auto}
+.screen.active{display:flex;flex-direction:column;align-items:center}
+
+/* Top Screen */
+#top{justify-content:center;gap:18px;text-align:center}
+.title{font-size:2rem;font-weight:900;background:linear-gradient(90deg,#ffd700,#ffaa00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px}
+.subtitle{font-size:.9rem;color:#aab;margin-top:-6px}
+.diff-btn{display:block;width:100%;max-width:320px;padding:16px 24px;border:none;border-radius:16px;font-family:'Noto Sans JP',sans-serif;font-size:1.1rem;font-weight:700;color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 15px rgba(0,0,0,.3)}
+.diff-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.diff-btn:active{transform:translateY(0)}
+.diff-easy{background:linear-gradient(135deg,#2ecc71,#27ae60)}
+.diff-normal{background:linear-gradient(135deg,#f1c40f,#e67e22)}
+.diff-hard{background:linear-gradient(135deg,#e74c3c,#c0392b)}
+.copyright{margin-top:24px;font-size:.75rem;color:#556}
+
+/* Quiz Screen */
+#quiz{justify-content:flex-start;gap:10px;padding-top:10px}
+.quiz-header{display:flex;justify-content:space-between;align-items:center;width:100%}
+.quit-btn{background:none;border:1px solid rgba(255,255,255,.25);color:#ccc;padding:6px 14px;border-radius:10px;font-family:'Noto Sans JP',sans-serif;font-size:.85rem;cursor:pointer;transition:background .2s}
+.quit-btn:hover{background:rgba(255,255,255,.1)}
+.q-number{font-size:1.1rem;font-weight:700;color:#ffd700}
+.score-display{font-size:.95rem;font-weight:700;color:#ffd700}
+.progress-wrap{width:100%;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.progress-bar{height:100%;background:linear-gradient(90deg,#ffd700,#ffaa00);border-radius:4px;transition:width .4s}
+.timer-wrap{width:100%;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+.timer-bar{height:100%;background:#4ecdc4;border-radius:3px;transition:width .1s linear}
+.timer-bar.warn{background:#f1c40f}
+.timer-bar.danger{background:#e74c3c}
+
+.question-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:24px 20px 18px;width:100%;text-align:center;backdrop-filter:blur(6px)}
+.question-text{font-size:1.05rem;font-weight:700;line-height:1.6;min-height:60px}
+.hint-btn{background:rgba(255,215,0,.15);border:1px solid rgba(255,215,0,.3);color:#ffd700;padding:6px 18px;border-radius:20px;font-family:'Noto Sans JP',sans-serif;font-size:.8rem;cursor:pointer;margin-top:10px;transition:background .2s}
+.hint-btn:hover{background:rgba(255,215,0,.25)}
+.hint-text{color:#ffd700;font-size:.85rem;margin-top:8px;display:none}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px}
+.choice-btn{padding:14px 10px;border:2px solid rgba(255,255,255,.15);border-radius:14px;background:rgba(255,255,255,.05);color:#fff;font-family:'Noto Sans JP',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s;backdrop-filter:blur(4px)}
+.choice-btn:hover:not(.disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);transform:translateY(-1px)}
+.choice-btn.correct{background:rgba(46,204,113,.25)!important;border-color:#2ecc71!important;color:#2ecc71!important}
+.choice-btn.wrong{background:rgba(231,76,60,.25)!important;border-color:#e74c3c!important;color:#e74c3c!important}
+.choice-btn.disabled{cursor:default;opacity:.6}
+.choice-btn.show-correct{border-color:#2ecc71!important;color:#2ecc71!important}
+.explanation{background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.2);border-radius:14px;padding:14px 16px;width:100%;font-size:.85rem;line-height:1.6;color:#eee;margin-top:8px;display:none}
+
+/* Confetti */
+.confetti{position:fixed;top:-10px;width:10px;height:10px;border-radius:2px;animation:fall linear forwards;pointer-events:none;z-index:999}
+@keyframes fall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+/* Result Screen */
+#result{justify-content:center;gap:16px;text-align:center;padding-top:30px}
+.result-score{font-size:2.4rem;font-weight:900;color:#ffd700}
+.result-rate{font-size:1rem;color:#aab}
+.history-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.history-mark{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700}
+.history-mark.o{background:rgba(46,204,113,.2);color:#2ecc71;border:2px solid #2ecc71}
+.history-mark.x{background:rgba(231,76,60,.2);color:#e74c3c;border:2px solid #e74c3c}
+.result-link{color:#ffd700;text-decoration:none;font-size:.9rem;border-bottom:1px dashed #ffd700;padding-bottom:2px}
+.result-link:hover{color:#fff}
+.retry-btn{background:linear-gradient(135deg,#667eea,#764ba2);border:none;color:#fff;padding:14px 40px;border-radius:14px;font-family:'Noto Sans JP',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:transform .15s}
+.retry-btn:hover{transform:translateY(-2px)}
+
+/* Lion animations */
+@keyframes lionBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.lion-bounce{animation:lionBounce .6s ease-in-out}
+@keyframes lionHappy{0%{transform:scale(1) rotate(0deg)}15%{transform:scale(1.25) rotate(-8deg)}30%{transform:scale(1.2) rotate(8deg)}45%{transform:scale(1.25) rotate(-5deg)}60%{transform:scale(1.2) rotate(5deg)}80%{transform:scale(1.15) rotate(0deg)}100%{transform:scale(1) rotate(0deg)}}
+@keyframes lionSad{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(6px) rotate(-3deg)}50%{transform:translateY(8px) rotate(0deg)}75%{transform:translateY(6px) rotate(3deg)}100%{transform:translateY(4px) rotate(0deg)}}
+.lion-happy-anim{animation:lionHappy .8s ease-in-out}
+.lion-sad-anim{animation:lionSad .7s ease-in-out forwards}
+.lion-area{margin:6px 0;position:relative;display:flex;justify-content:center}
+
+/* Responsive */
+@media(max-width:400px){.title{font-size:1.6rem}.question-text{font-size:.95rem}.choice-btn{font-size:.85rem;padding:12px 8px}}
+</style>
+</head>
+<body>
+
+<!-- TOP SCREEN -->
+<div id="top" class="screen active">
+  <div id="lion-top"></div>
+  <div class="title">リベシティ歴史クイズ</div>
+  <div class="subtitle">各10問・制限時間15秒・解説つき</div>
+  <button class="diff-btn diff-easy" onclick="startQuiz('easy')">⭐ かんたん</button>
+  <button class="diff-btn diff-normal" onclick="startQuiz('normal')">⭐⭐ ふつう</button>
+  <button class="diff-btn diff-hard" onclick="startQuiz('hard')">⭐⭐⭐ むずかしい</button>
+  <div class="copyright">© 旅するしょう</div>
+</div>
+
+<!-- QUIZ SCREEN -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <button class="quit-btn" onclick="goTop()">✕ やめる</button>
+    <span class="q-number" id="qNum">Q1 / 10</span>
+    <span class="score-display" id="scoreDisp">✨ 0点</span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="timer-wrap"><div class="timer-bar" id="timerBar"></div></div>
+  <div class="lion-area" id="lion-quiz"></div>
+  <div class="question-card">
+    <div class="question-text" id="questionText"></div>
+    <button class="hint-btn" id="hintBtn" onclick="showHint()">💡 ヒント</button>
+    <div class="hint-text" id="hintText"></div>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div class="explanation" id="explanation"></div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result" class="screen">
+  <div id="lion-result"></div>
+  <div class="result-score" id="resultScore"></div>
+  <div class="result-rate" id="resultRate"></div>
+  <div class="history-row" id="historyRow"></div>
+  <a class="result-link" href="https://site.libecity.com/history" target="_blank" rel="noopener">📖 リベシティ公式年表で復習する</a>
+  <button class="retry-btn" onclick="goTop()">🔄 別の難易度に挑戦！</button>
+</div>
+
+<script>
+// ========== LION ==========
+function lionSVG(expression, size) {
+  var s = size || 120;
+  var emoji = '🦁';
+  var style = 'font-size:' + s + 'px;display:block;line-height:1;text-align:center;';
+  if (expression === 'happy') style += 'filter:drop-shadow(0 0 12px #ffd700);';
+  if (expression === 'sad')   style += 'filter:grayscale(0.5) brightness(0.75);';
+  return '<span style="' + style + '">' + emoji + '</span>';
+}
+
+document.getElementById('lion-top').innerHTML  = lionSVG('normal', 100);
+document.getElementById('lion-quiz').innerHTML = lionSVG('normal', 80);
+
+// ========== QUIZ DATA ==========
+var quizData = {
+  easy: [
+    {q:"リベシティオフィス第1号がオープンした都市は？",c:["東京","名古屋","大阪","福岡"],a:2,h:"2021年7月、四ツ橋エリア！",e:"2021年7月、大阪府四ツ橋に第一弾のリベシティオフィスがオープン。会員なら無料で使える交流拠点です。"},
+    {q:"リベシティフリーマーケットの出品手数料は？",c:["3%","5%","10%","無料"],a:3,h:"お得に出品できます！",e:"2023年7月リリース。不用品やハンドメイド作品を手数料無料で出品・販売できるのが特徴です。"},
+    {q:"東北初のリベシティオフィスがある都市は？",c:["山形","仙台","盛岡","青森"],a:1,h:"2023年5月オープン！",e:"2023年5月、東北地方初のリベシティオフィスが仙台（宮城）にオープンしました。"},
+    {q:"リベシティワークスでできることは？",c:["投資情報の共有","仕事の受発注","スキルの学習","不動産の売買"],a:1,h:"2021年5月リリース！",e:"2021年5月リリースの「リベシティワークス」は会員専用のお仕事マッチングサービス。価値観の合う会員同士が仕事を受発注できます。"},
+    {q:"リベシティバーチャルオフィスの月額基本料金は？",c:["500円","1,000円","0円","2,000円"],a:2,h:"法人登記の住所にも使えます！",e:"2025年8月開設。月額基本料金0円から使える住所貸しサービスで、法人登記や請求書の住所として活用できます。"},
+    {q:"リベシティマップで検索できるのは？",c:["近くのオフィス","会員が経営・勤務する店舗","オフ会の開催場所","提携ジム"],a:1,h:"旅行先でも使えます！",e:"2023年1月リリース。会員が経営・勤務する店舗や施設を全国マップで検索でき、日常や旅先での交流のきっかけになります。"},
+    {q:"リベシティノウハウ図書館の閲覧料金は？",c:["1記事100リベポイント","月額500円","全記事無料","応援会員のみ無料"],a:2,h:"会員なら誰でも読めます！",e:"2023年12月リリース。会員であれば全記事を無料で閲覧できます。お金にまつわる5つの力を高めたノウハウが集まっています。"},
+    {q:"「学長ミッション」達成でもらえるのは？",c:["リベコイン","リベポイント","現金","オフィス無料券"],a:1,h:"2025年3月スタート！",e:"2025年3月スタートの学長ミッションは、条件を達成するとリベポイントがもらえる資産形成キャンペーンです。"},
+    {q:"「同期チャット」とはどんな機能？",c:["同じ地域の会員が集まるチャット","ほぼ同時期に入会した会員が集まるチャット","同じ副業をしている会員のチャット","同じ年代の会員が集まるチャット"],a:1,h:"入会直後に使える機能！",e:"2021年8月スタート。ほぼ同じタイミングでリベシティに入会した会員が集まるチャットで、最初の活動を同期の仲間と楽しめます。"},
+    {q:"リベシティスキルマーケットOnlineでできることは？",c:["会員専用の転職活動","自分のスキルを出品","資格取得の支援","副業収入の管理"],a:1,h:"2022年3月リリース！",e:"2022年3月リリース。会員専用のサービスマッチングサービスで、好きや得意を活かしてスキルを出品し稼ぐ力を鍛えられます。"}
+  ],
+  normal: [
+    {q:"リベ大フェス2023が開催されたのは何月？",c:["4月","7月","9月","11月"],a:1,h:"テーマは「出会いが未来を変える3日間」！",e:"2023年7月開催。テーマ「出会いが未来を変える3日間」のもと、のべ37,000人が来場した大盛況のフェスとなりました。"},
+    {q:"リベシティスペースシェアマーケットの主な用途は？",c:["民泊として貸し出す","オフ会・事業用スペースの貸し借り","倉庫としてシェア","コワーキングスペースの予約"],a:1,h:"2022年6月リリース！",e:"2022年6月リリース。会員が持つスペースをオフ会や事業用途で貸し借りできる会員専用サービスです。"},
+    {q:"リベシティジョブサーチの目的は？",c:["フリーランス案件のマッチング","価値観の近い会員同士の求人マッチング","副業案件の紹介","海外就職支援"],a:1,h:"2025年4月リリース！",e:"2025年4月リリース。求人を掲載したい会員と仕事を探したい会員をつなぐ、価値観ベースの求人サービスです。"},
+    {q:"ovice（リベシティオンラインスペース）の特徴は？",c:["事前予約が必要","有料会員のみ利用可","いつでもどこからでも会員と会話できる","音声のみで映像なし"],a:2,h:"2021年11月スタート！",e:"2021年11月スタート。パソコンやスマホがあればいつでもどこからでも価値観の合う会員と会話を始められます。"},
+    {q:"リベシティ活用診断が廃止された理由に近いのは？",c:["利用者が少なかったため","価値観マップや宿題リストで代替できるため","個人情報の問題があったため","システム障害が続いたため"],a:1,h:"2021年4月リリース、2023年9月終了！",e:"2021年4月リリースの「リベシティ活用診断」は2023年9月に運用終了。価値観マップや宿題リストなどで代替できるようになりました。"},
+    {q:"「期間限定リベシティオフィス」が終了した主な理由は？",c:["赤字が続いたため","会員数が減少したため","全国オフィスプロジェクトへ移行したため","提携オフィスへ統合されたため"],a:2,h:"2022年9月スタート！",e:"2022年9月スタートの「期間限定リベシティオフィス」は、全国オフィスプロジェクトの始動に伴い終了しました。"},
+    {q:"リベシティ提携オフィスとはどんな制度だった？",c:["企業とリベシティがオフィスを共有する制度","非公式オフィスを運営する会員とリベシティが提携する制度","会員がリベシティ名義でオフィスを借りられる制度","全国のカフェとリベシティが提携した制度"],a:1,h:"2022年9月始動、2024年2月末閉鎖！",e:"2022年9月始動。非公式オフィスを運営している会員とリベシティが提携し、全国に交流拠点を増やす試みでしたが2024年2月末に閉鎖されました。"},
+    {q:"名古屋オフィスのデザインテーマは？",c:["城下町","喫茶店","工場夜景","金鯱"],a:1,h:"名古屋といえばこれ！",e:"2022年12月オープンの名古屋オフィスは「喫茶店」をテーマにしたデザイン。愛知らしさが詰まった空間です。"},
+    {q:"リベシティ公式アプリで追加された主な機能は？",c:["動画配信","プッシュ通知","音声通話","NFT購入"],a:1,h:"2022年7月リリース！",e:"2022年7月リリース。あなた宛のメッセージが届いた時にプッシュ通知が届くようになり、さらにリベシティを活用しやすくなりました。"},
+    {q:"こども会員制度で無料になるのは何歳以下？",c:["15歳以下","16歳以下","17歳以下","18歳以下"],a:3,h:"2023年9月スタートの制度！",e:"2023年9月スタート。親がリベシティ応援会員であれば、18歳以下の子どもが無料でリベシティを利用できます。"}
+  ],
+  hard: [
+    {q:"リベポイント制度がスタートしたのはいつ？",c:["2024年6月","2024年10月","2024年12月","2025年3月"],a:2,h:"換金もできます！",e:"2024年12月にリベポイント制度がスタート。リベシティ内の活動でポイントが貯まり、1pt＝1円で換金や購入に利用できます。"},
+    {q:"京都オフィスのデザインで使われていない色は？",c:["朱色","金色","紺色","どれも使われている"],a:2,h:"神社・鳥居・紅葉・舞妓さんのイメージ！",e:"2023年9月オープンの京都オフィスは、神社・鳥居・紅葉・舞妓さんをイメージした朱色と金色の空間。紺色は使われていません。"},
+    {q:"「つぶやき機能（リベッター）」がリリースされたのはいつ？",c:["2022年7月","2022年9月","2022年11月","2023年1月"],a:1,h:"気軽に会員同士が交流できる機能！",e:"2022年9月リリース。いつでもどこでも会員同士が気軽に交流できるツールで、他の会員と交流したり、わからないことを質問したりできます。"},
+    {q:"リベシティ合宿所の対象者は？",c:["全会員","男性会員のみ","女性の応援会員","学生会員のみ"],a:2,h:"2022年2月スタート！",e:"2022年2月スタートのリベシティ合宿所は、価値観の近い会員が共に暮らして稼ぐ力を鍛える拠点で、女性の応援会員限定でした。"},
+    {q:"リベシティ合宿所が閉鎖されたのはいつ？",c:["2022年9月","2022年12月","2023年1月","2023年3月"],a:2,h:"約1年間の運営でした！",e:"2022年2月スタートのリベシティ合宿所は2023年1月に閉鎖されました。女性の応援会員限定で稼ぐ力を鍛える拠点でした。"},
+    {q:"リベシティが誕生したのはいつ？",c:["2020年1月","2020年4月","2020年6月","2020年9月"],a:2,h:"ゆるコミュニティ閉鎖後に誕生！",e:"2020年6月、「ゆるコミュニティ」閉鎖後に応援会費制度を導入して「リベシティ」が誕生。自由な人生を目指す人が集まる仮想の街として再スタートしました。"},
+    {q:"ゆるコミュニティが誕生したのは何月？",c:["2019年4月","2019年6月","2019年8月","2019年10月"],a:2,h:"YouTubeチャンネル開設の翌年！",e:"2019年8月に、ファン同士が無料で交流・学習できる「ゆるコミュニティ」が開設されました。"},
+    {q:"ゆるコミュニティの閉鎖が決定したのはいつ？",c:["2020年1月","2020年2月","2020年4月","2020年6月"],a:2,h:"規模拡大に伴う運営課題が原因！",e:"2020年4月、無料運営の継続が困難になったため、ゆるコミュニティの閉鎖が決定されました。"},
+    {q:"独自プラットフォームへの移行が完了したのはいつ？",c:["2020年9月","2021年1月","2021年3月","2021年6月"],a:1,h:"クリエイターが開発したカスタム環境！",e:"2021年1月、クリエイターが開発したカスタム（独自）プラットフォームに移行し運用が開始されました。"},
+    {q:"2021年5月にリリースされた、時間の使い方を見直す機能は？",c:["タスクマネージャー","タイムバケット","スケジューラー","カレンダー"],a:1,h:"人生でやりたいことを整理できる機能！",e:"2021年5月のリリースには、タイムバケット機能が含まれていました。人生でやりたいことを時間軸で整理できます。"}
+  ]
+};
+
+// ========== GAME STATE ==========
+var current = { difficulty: '', questions: [], index: 0, score: 0, history: [], timer: null, timeLeft: 15, answered: false };
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+function goTop() {
+  clearInterval(current.timer);
+  showScreen('top');
+  document.getElementById('lion-top').innerHTML = lionSVG('normal', 100);
+}
+
+function startQuiz(diff) {
+  var pool = quizData[diff].slice();
+  // シャッフル
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  current = { difficulty: diff, questions: pool, index: 0, score: 0, history: [], timer: null, timeLeft: 15, answered: false };
+  showScreen('quiz');
+  loadQuestion();
+}
+
+function loadQuestion() {
+  current.answered = false;
+  var q = current.questions[current.index];
+  var total = current.questions.length;
+
+  document.getElementById('qNum').textContent = 'Q' + (current.index + 1) + ' / ' + total;
+  document.getElementById('scoreDisp').textContent = '✨ ' + current.score + '点';
+  document.getElementById('progressBar').style.width = ((current.index / total) * 100) + '%';
+  document.getElementById('questionText').textContent = q.q;
+  document.getElementById('hintText').style.display = 'none';
+  document.getElementById('hintText').textContent = q.h;
+  document.getElementById('hintBtn').style.display = 'inline-block';
+  document.getElementById('explanation').style.display = 'none';
+  document.getElementById('lion-quiz').innerHTML = lionSVG('normal', 80);
+
+  var choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  // 選択肢シャッフル（インデックス対応）
+  var indices = [0, 1, 2, 3];
+  for (var i = indices.length - 1; i > 0; i--) {
+    var j2 = Math.floor(Math.random() * (i + 1));
+    var t2 = indices[i]; indices[i] = indices[j2]; indices[j2] = t2;
+  }
+  indices.forEach(function(origIdx) {
+    var btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = q.c[origIdx];
+    btn.dataset.idx = origIdx;
+    btn.onclick = function() { answer(parseInt(this.dataset.idx)); };
+    choicesEl.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer() {
+  current.timeLeft = 15;
+  clearInterval(current.timer);
+  var bar = document.getElementById('timerBar');
+  bar.style.width = '100%';
+  bar.className = 'timer-bar';
+
+  current.timer = setInterval(function() {
+    current.timeLeft -= 0.1;
+    if (current.timeLeft <= 0) {
+      current.timeLeft = 0;
+      clearInterval(current.timer);
+      if (!current.answered) timeUp();
+    }
+    var pct = (current.timeLeft / 15) * 100;
+    bar.style.width = pct + '%';
+    if (current.timeLeft <= 5)       bar.className = 'timer-bar danger';
+    else if (current.timeLeft <= 10) bar.className = 'timer-bar warn';
+    else                              bar.className = 'timer-bar';
+  }, 100);
+}
+
+function answer(idx) {
+  if (current.answered) return;
+  current.answered = true;
+  clearInterval(current.timer);
+
+  var q = current.questions[current.index];
+  var btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(function(b) {
+    b.classList.add('disabled');
+    if (parseInt(b.dataset.idx) === q.a) b.classList.add('correct', 'show-correct');
+    if (parseInt(b.dataset.idx) === idx && idx !== q.a) b.classList.add('wrong');
+  });
+
+  var lionArea = document.getElementById('lion-quiz');
+  if (idx === q.a) {
+    current.score++;
+    current.history.push(true);
+    lionArea.innerHTML = lionSVG('happy', 80);
+    var lionEl = lionArea.querySelector('span');
+    if (lionEl) lionEl.classList.add('lion-happy-anim');
+    spawnConfetti();
+  } else {
+    current.history.push(false);
+    lionArea.innerHTML = lionSVG('sad', 80);
+    var lionEl2 = lionArea.querySelector('span');
+    if (lionEl2) lionEl2.classList.add('lion-sad-anim');
+  }
+
+  document.getElementById('scoreDisp').textContent = '✨ ' + current.score + '点';
+  document.getElementById('explanation').textContent = q.e;
+  document.getElementById('explanation').style.display = 'block';
+
+  setTimeout(nextQuestion, 1800);
+}
+
+function timeUp() {
+  if (current.answered) return;
+  current.answered = true;
+  var q = current.questions[current.index];
+  var btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(function(b) {
+    b.classList.add('disabled');
+    if (parseInt(b.dataset.idx) === q.a) b.classList.add('correct', 'show-correct');
+  });
+  current.history.push(false);
+  var lionArea3 = document.getElementById('lion-quiz');
+  lionArea3.innerHTML = lionSVG('sad', 80);
+  var lionEl3 = lionArea3.querySelector('span');
+  if (lionEl3) lionEl3.classList.add('lion-sad-anim');
+  document.getElementById('explanation').textContent = '⏰ 時間切れ！ ' + q.e;
+  document.getElementById('explanation').style.display = 'block';
+  setTimeout(nextQuestion, 1800);
+}
+
+function nextQuestion() {
+  current.index++;
+  if (current.index >= current.questions.length) {
+    showResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showHint() {
+  document.getElementById('hintText').style.display = 'block';
+  document.getElementById('hintBtn').style.display = 'none';
+}
+
+// ========== CONFETTI ==========
+function spawnConfetti() {
+  var colors = ['#ffd700','#ff6b6b','#4ecdc4','#45b7d1','#f9ca24','#6c5ce7','#fd79a8','#00b894'];
+  for (var i = 0; i < 60; i++) {
+    (function() {
+      var c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = (Math.random() * 100) + 'vw';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.width  = (6 + Math.random() * 8) + 'px';
+      c.style.height = (6 + Math.random() * 8) + 'px';
+      c.style.animationDuration = (1.2 + Math.random() * 1.5) + 's';
+      c.style.animationDelay   = (Math.random() * 0.5) + 's';
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      document.body.appendChild(c);
+      setTimeout(function(){ c.remove(); }, 3000);
+    })();
+  }
+}
+
+// ========== RESULT ==========
+function showResult() {
+  clearInterval(current.timer);
+  showScreen('result');
+
+  var total = current.questions.length;
+  var pct = Math.round((current.score / total) * 100);
+  var expr = current.score >= 8 ? 'happy' : (current.score <= 4 ? 'sad' : 'normal');
+
+  document.getElementById('lion-result').innerHTML = lionSVG(expr, 120);
+  document.getElementById('resultScore').textContent = current.score + ' / ' + total;
+  document.getElementById('resultRate').textContent = '正解率 ' + pct + '%';
+
+  var row = document.getElementById('historyRow');
+  row.innerHTML = '';
+  current.history.forEach(function(ok) {
+    var m = document.createElement('div');
+    m.className = 'history-mark ' + (ok ? 'o' : 'x');
+    m.textContent = ok ? '○' : '✕';
+    row.appendChild(m);
+  });
+
+  if (current.score === total) spawnConfetti();
+}
+</script>
+</body>
+</html>
